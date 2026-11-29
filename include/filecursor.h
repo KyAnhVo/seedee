@@ -4,12 +4,20 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-// ==================== Helper structs and types =======================
+// ==================== Structs and types =======================
 
 enum FCStatus {
     FC_OK,
+
+    // cd operation failures
+    FC_PATH_NOT_CHILD,
+    FC_PATH_NOT_EXIST,
+    FC_PATH_NOT_ABSOLUTE,
+    FC_PATH_NOT_RELATIVE,
 };
+
 typedef struct ChildrenIter ChildrenIter;
+
 typedef struct FileCursor FileCursor;
 
 // ===================== cd stack operations =========================
