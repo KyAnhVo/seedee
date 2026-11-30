@@ -7,8 +7,116 @@ void *xcalloc(size_t size, const char *caller)
 {
     void *mem = calloc(1, size);
     if (mem == NULL) {
-        fprintf(stderr, "Memory allocation failed: %s\n", caller);
+        fprintf(stderr, "%s: Memory allocation failed\n", caller);
         exit(EXIT_FAILURE);
     }
     return mem;
+}
+
+static uint8_t is_path_middle_character(char c)
+{
+    return c != '\0' && c != '/';
+}
+
+uint8_t is_valid_absolute_path(const char *s)
+{
+
+    // The rule is: '/' ({path_middle_character}+ '/')* {path_middle_character}*
+
+    // modeling a DFA, with the following spec:
+    //
+    // entry: 1
+    // (1, '/') -> 2
+    // (2, {path_middle_char}) -> 3
+    // (3, '/') -> 2
+    // (3, {path_middle_char}) -> 3
+    // Any other transition -> fail
+    // Accept: 2, 3
+
+    int i = 0;
+    char c = s[i];
+    int state = 1;
+
+    for (;;) {
+        switch (state) {
+        case 1:
+            if (c == '/')
+                state = 2;
+            else
+                return 0;
+            break;
+        case 2:
+            if (c == '\0')
+                return 1;
+            else if (is_path_middle_character(c))
+                state = 3;
+            else
+                return 0;
+            break;
+        case 3:
+            if (c == '\0')
+                return 1;
+            else if (c == '/')
+                state = 2;
+            else if (is_path_middle_character(c))
+                state = 3;
+            else
+                return 0;
+            break;
+        default:
+            return 0;
+        }
+        c = s[++i];
+    }
+}
+
+uint8_t is_valid_relative_path(const char *s)
+{
+    // The rule is: {path_middle_char}+ ('/' {path_middle_char}+)* '/'?
+
+    // modeling a DFA, with the following spec:
+    //
+    // entry: 1
+    // (1, {path_middle_char}) -> 3
+    // (2, {path_middle_char}) -> 3
+    // (3, '/') -> 2
+    // (3, {path_middle_char}) -> 3
+    // Any other transition -> fail
+    // Accept: 2, 3
+
+    int i = 0;
+    char c = s[i];
+    int state = 1;
+
+    for (;;) {
+        switch (state) {
+        case 1:
+            if (is_path_middle_character(c))
+                state = 3;
+            else
+                return 0;
+            break;
+        case 2:
+            if (c == '\0')
+                return 1;
+            else if (is_path_middle_character(c))
+                state = 3;
+            else
+                return 0;
+            break;
+        case 3:
+            if (c == '\0')
+                return 1;
+            else if (c == '/')
+                state = 2;
+            else if (is_path_middle_character(c))
+                state = 3;
+            else
+                return 0;
+            break;
+        default:
+            return 0;
+        }
+        c = s[++i];
+    }
 }

@@ -1,3 +1,5 @@
+#pragma once
+
 #include <dirent.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -17,3 +19,13 @@
  * @return the address of the allocated memory chunk
  */
 void *xcalloc(size_t, const char *);
+
+/**
+ * Checks if a string is a valid absolute path
+ */
+uint8_t is_valid_absolute_path(const char *);
+
+/**
+ * Checks if a string is a valid relative path
+ */
+uint8_t is_valid_relative_path(const char *);

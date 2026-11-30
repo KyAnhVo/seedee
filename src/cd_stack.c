@@ -3,12 +3,20 @@
 
 #include <string.h>
 
-struct CDHistory *cdhistory_init()
+struct CDHistory {
+    char *stack[CD_HISTORY_MAX];
+    size_t len, head;
+
+    // Actual current view is `head - current_view`
+    uint8_t current_view;
+};
+
+CDHistory cdhistory_init()
 {
     return xcalloc(sizeof(struct CDHistory), "cdhistory::cdhistory_init");
 }
 
-void cdhistory_free(struct CDHistory *history)
+void cdhistory_free(CDHistory history)
 {
     if (history == NULL)
         return;
@@ -19,12 +27,12 @@ void cdhistory_free(struct CDHistory *history)
     free(history);
 }
 
-static size_t slot(const struct CDHistory *h, size_t back)
+static size_t slot(const CDHistory history, size_t back)
 {
-    return (h->head + CD_HISTORY_MAX - back) % CD_HISTORY_MAX;
+    return (history->head + CD_HISTORY_MAX - back) % CD_HISTORY_MAX;
 }
 
-CdHistoryStatus cdhistory_cd(struct CDHistory *history, const char *path,
+CdHistoryStatus cdhistory_cd(CDHistory history, const char *path,
                              size_t path_len)
 {
     if (path == NULL || path[0] != '/') {
@@ -58,19 +66,19 @@ CdHistoryStatus cdhistory_cd(struct CDHistory *history, const char *path,
     return CdHistoryStatus_OK;
 }
 
-void cdhistory_back(struct CDHistory *history)
+void cdhistory_back(CDHistory history)
 {
     if (history->current_view + 1 < history->len)
         history->current_view += 1;
 }
 
-void cdhistory_forward(struct CDHistory *history)
+void cdhistory_forward(CDHistory history)
 {
     if (history->current_view > 0)
         history->current_view -= 1;
 }
 
-const char *cdhistory_view_current(struct CDHistory *history)
+const char *cdhistory_view_current(CDHistory history)
 {
     return history
         ->stack[(history->head + CD_HISTORY_MAX - history->current_view) %

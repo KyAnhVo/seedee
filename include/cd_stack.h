@@ -1,3 +1,5 @@
+#pragma once
+
 #include <dirent.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -18,19 +20,13 @@ typedef enum {
  * The implementation is essentially a ring buffer, since we need to dispose of
  * the latest values in our CD list.
  */
-struct CDHistory {
-    char *stack[CD_HISTORY_MAX];
-    uint8_t len, head;
-
-    // Actual current view is `head - current_view`
-    uint8_t current_view;
-};
+typedef struct CDHistory *CDHistory;
 
 /** Create a new cd stack */
-struct CDHistory *cdhistory_init();
+CDHistory cdhistory_init();
 
 /** Delete a cd stack */
-void cdhistory_free(struct CDHistory *);
+void cdhistory_free(CDHistory);
 
 /**
  * add a path into the buffer from the current viewed index. Delete all the
@@ -44,17 +40,17 @@ void cdhistory_free(struct CDHistory *);
  * @note cd-ing the current path does nothing.
  * @note push only after chdir/opendir succeeds.
  */
-CdHistoryStatus cdhistory_cd(struct CDHistory *, const char *, size_t);
+CdHistoryStatus cdhistory_cd(CDHistory, const char *, size_t);
 
 /** move the view ptr back */
-void cdhistory_back(struct CDHistory *);
+void cdhistory_back(CDHistory);
 
 /** move the view ptr forward */
-void cdhistory_forward(struct CDHistory *);
+void cdhistory_forward(CDHistory);
 
 /**
  * view the current path
  *
  * @note pleaseee do not change them
  */
-const char *cdhistory_view_current(struct CDHistory *);
+const char *cdhistory_view_current(CDHistory);
