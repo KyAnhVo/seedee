@@ -39,8 +39,13 @@ CdHistoryStatus cdhistory_cd(CDHistory history, const char *path,
         return CdHistoryStatus_NotAbsolutePath;
     }
 
+    char *current_path = history->stack[slot(history, history->current_view)];
+    if (strcmp(current_path, path) == 0)
+        return CdHistoryStatus_OK; // touche, no changes
+
     // free all from view + 1 to current
-    // i == head - view: [... i-1 i i+1 i+2 ...] -> [... i-1 i NULL NULL ...]
+    // i == head - view: [... i-1 i i+1 i+2 ...] -> [... i-1 i NULL NULL
+    // ...]
     for (size_t i = 0; i < history->current_view; i++) {
         size_t s = slot(history, i);
         free(history->stack[s]);
