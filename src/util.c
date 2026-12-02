@@ -120,3 +120,31 @@ uint8_t is_valid_relative_path(const char *s)
         c = s[++i];
     }
 }
+
+uint8_t is_valid_child_path(const char *s)
+{
+    // Uses the rule: './'* ({path_middle_char}+ - "..") '/'?
+
+    // States:
+    // 1:
+    //  - '.' -> 2
+    //  -  PMC - '.' -> 4
+    // 2:
+    //  - '.' -> 3
+    //  - PMC - '.' -> 4
+    // 3:
+    //  - PMC -> 4
+    // 4:
+    //  - PMC -> 4
+    //  - '/' -> 5
+    // 5:
+    //  - (no transition)
+    // Accept: 4
+
+    if (s == NULL)
+        return 0;
+    while (s[0] == '.' && s[1] == '/')
+        s += 2;
+
+    return 1;
+}
