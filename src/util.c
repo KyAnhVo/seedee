@@ -139,12 +139,62 @@ uint8_t is_valid_child_path(const char *s)
     //  - '/' -> 5
     // 5:
     //  - (no transition)
-    // Accept: 4
+    // Accept: 4, 5
+    //
+    // Note that, using the first while loop, we have established that
+    // the './' subfix is impossible, hence we do not need to check for
+    // it from state 2 with slash.
 
     if (s == NULL)
         return 0;
     while (s[0] == '.' && s[1] == '/')
         s += 2;
 
-    return 1;
+    int i = 0, state = 1;
+    char c = s[i];
+    for (;;) {
+        switch (state) {
+        case 1:
+            if (c == '.') {
+                state = 2;
+            } else if (is_path_middle_character(c)) {
+                state = 4;
+            } else {
+                return 0;
+            }
+            break;
+        case 2:
+            if (c == '.') {
+                state = 3;
+            } else if (is_path_middle_character(c)) {
+                state = 4;
+            } else {
+                return 0;
+            }
+            break;
+        case 3:
+            if (is_path_middle_character(c)) {
+                state = 4;
+            } else {
+                return 0;
+            }
+            break;
+        case 4:
+            if (is_path_middle_character(c)) {
+                state = 4;
+            } else if (c == '\0') {
+                return 1;
+            } else {
+                state = 5;
+            }
+            break;
+        case 5:
+            return c == '\0';
+            break;
+        default:
+            return 0;
+        }
+
+        c = s[++i];
+    }
 }
