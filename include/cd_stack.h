@@ -23,7 +23,7 @@ typedef enum {
 typedef struct CDHistory *CDHistory;
 
 /** Create a new cd stack */
-CDHistory cdhistory_init();
+CDHistory cdhistory_init(const char *, size_t);
 
 /** Delete a cd stack */
 void cdhistory_free(CDHistory);

@@ -33,6 +33,9 @@ uint8_t is_valid_absolute_path(const char *s)
     // Any other transition -> fail
     // Accept: 2, 3
 
+    if (s == NULL)
+        return 0;
+
     int i = 0;
     char c = s[i];
     int state = 1;
@@ -83,6 +86,9 @@ uint8_t is_valid_relative_path(const char *s)
     // (3, {path_middle_char}) -> 3
     // Any other transition -> fail
     // Accept: 2, 3
+
+    if (s == NULL)
+        return 0;
 
     int i = 0;
     char c = s[i];

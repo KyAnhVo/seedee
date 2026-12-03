@@ -19,6 +19,13 @@ enum FCStatus {
     FC_PATH_NOT_RELATIVE,
 };
 
+enum ChildrenIterStatus {
+    CI_OK,
+    CI_END,
+    CI_READ_FAIL,
+    CI_NULL_BUFFER,
+};
+
 typedef struct ChildrenIter *ChildrenIter;
 
 typedef struct FileCursor *FileCursor;
@@ -26,7 +33,7 @@ typedef struct FileCursor *FileCursor;
 // ===================== init and delete ==========================
 
 /** Create a new file cursor starting at the cwd */
-FileCursor fc_init();
+FileCursor fc_init(void);
 
 /** Delete a FileCursor object */
 void fc_delete(FileCursor);
@@ -76,3 +83,17 @@ ChildrenIter fc_children(FileCursor);
  * @returns uint16_t The file permission, the 4 MSb's are irrelevant and is 0.
  */
 mode_t fc_permission(FileCursor);
+
+// ======================== Children iter stuffs =====================
+
+/**
+ * Iterate to the next child file and write into a dirent
+ *
+ * @param ci The ChildrenIter object
+ * @param buf The pointer to the `struct dirent *` variable to be overwritten
+ *
+ * @returns CI_OK if read is OK, CI_END if there is no more to be read, and
+ * CI_PERMISSION if there is a permission conflict. If return value is not
+ * CI_OK, the passed-in ChildrenIter will be deleted, and the buf will be NULL.
+ */
+enum ChildrenIterStatus children_iter_next(ChildrenIter, struct dirent **);

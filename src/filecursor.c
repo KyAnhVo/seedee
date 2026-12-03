@@ -2,28 +2,39 @@
 #include "cd_stack.h"
 #include "util.h"
 
-#include <asm-generic/errno-base.h>
-#include <linux/limits.h>
-#include <stddef.h>
-#include <stdio.h>
+#include <dirent.h>
+#include <errno.h>
+#include <limits.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/types.h>
 #include <unistd.h>
+
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
 
 struct FileCursor {
     CDHistory history;
 };
 
+struct ChildrenIter {
+    DIR *current;
+};
+
+// ============= static functions w.r.t this file ===================
+
+static ChildrenIter children_iter_init(const char *);
+
+static inline void children_iter_delete(ChildrenIter);
+
 // ===================== init and delete ==========================
 
 /** Create a new file cursor starting at the cwd */
-FileCursor fc_init()
+FileCursor fc_init(void)
 {
     // init initial stuffs
     FileCursor cursor =
         xcalloc(sizeof(struct FileCursor), "FileCursor::fc_init");
-    cursor->history = cdhistory_init();
 
     // get the cwd
     size_t size = PATH_MAX;
@@ -34,9 +45,10 @@ FileCursor fc_init()
     }
 
     // cd into the cwd
-    cdhistory_cd(cursor->history, cwd, strnlen(cwd, PATH_MAX));
+    cursor->history = cdhistory_init(cwd, strnlen(cwd, PATH_MAX));
 
     // donzo
+    free(cwd);
     return cursor;
 }
 
@@ -100,7 +112,10 @@ enum FCStatus fc_pwd(FileCursor cursor, char **buf)
 }
 
 /** returns the iterator of the current working directory's children */
-ChildrenIter fc_children(FileCursor cursor);
+ChildrenIter fc_children(FileCursor cursor)
+{
+    return children_iter_init(cdhistory_view_current(cursor->history));
+}
 
 // ======================= Metadata operations =======================
 
@@ -117,4 +132,45 @@ mode_t fc_permission(FileCursor cursor)
     }
 
     return st.st_mode;
+}
+
+// ========================= Children iter stuffs =======================
+
+static ChildrenIter children_iter_init(const char *dir)
+{
+    ChildrenIter iter = xcalloc(sizeof(struct ChildrenIter),
+                                "ChildrenIter::children_iter_init");
+    iter->current = opendir(dir);
+    if (!iter->current) {
+        free(iter);
+        return NULL;
+    }
+    return iter;
+}
+
+static inline void children_iter_delete(ChildrenIter iter)
+{
+    closedir(iter->current);
+    free(iter);
+}
+
+enum ChildrenIterStatus children_iter_next(ChildrenIter iter,
+                                           struct dirent **buf)
+{
+    if (buf == NULL)
+        return CI_NULL_BUFFER;
+
+    errno = 0;
+    struct dirent *tmp = readdir(iter->current);
+    if (!tmp) {
+        int err = errno;
+        children_iter_delete(iter);
+        *buf = NULL;
+        return err == 0 ? CI_END : CI_READ_FAIL;
+    }
+
+    *buf = xcalloc(sizeof(struct dirent), "ChildrenIter::children_iter_next");
+    memcpy(*buf, tmp, tmp->d_reclen);
+
+    return CI_OK;
 }

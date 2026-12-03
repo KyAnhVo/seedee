@@ -11,9 +11,15 @@ struct CDHistory {
     uint8_t current_view;
 };
 
-CDHistory cdhistory_init()
+CDHistory cdhistory_init(const char *initial_path, size_t n)
 {
-    return xcalloc(sizeof(struct CDHistory), "cdhistory::cdhistory_init");
+    CDHistory h = (CDHistory)xcalloc(sizeof(struct CDHistory),
+                                     "cdhistory::cdhistory_init");
+    h->stack[0] = (char *)xcalloc(n + 1, "cdhistory::cdhistory_init");
+    strncpy(h->stack[0], initial_path, n);
+    h->len = 1;
+
+    return h;
 }
 
 void cdhistory_free(CDHistory history)
@@ -58,8 +64,7 @@ CdHistoryStatus cdhistory_cd(CDHistory history, const char *path,
     history->current_view = 0;
 
     // do the new path, then if len is not already max then increment.
-    size_t next = history->len == 0 ? history->head
-                                    : (history->head + 1) % CD_HISTORY_MAX;
+    size_t next = (history->head + 1) % CD_HISTORY_MAX;
     free(history->stack[next]);
     char *p = xcalloc(path_len + 1, "CDHistory::cdhistory_cd");
     memcpy(p, path, path_len);
