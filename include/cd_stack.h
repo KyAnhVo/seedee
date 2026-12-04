@@ -35,7 +35,8 @@ void cdhistory_free(CDHistory);
  *
  * @param history The cd stack we are working with
  * @param path The absolute path we want to cd into
- * @param size The size of the absolute path
+ * @param size The size of the absolute path, not accounting for '\0', so
+ * strnlen/strlen is safe.
  *
  * @note cd-ing the current path does nothing.
  * @note push only after chdir/opendir succeeds.

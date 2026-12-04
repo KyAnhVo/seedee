@@ -10,13 +10,16 @@ enum FCStatus {
     FC_OK,
 
     // permission failure
-    FC_PERMISSION,
+    FC_ACCESS_DENIED,
 
-    // cd operation failures
+    // cd operation syntax error
     FC_PATH_NOT_CHILD,
     FC_PATH_NOT_EXIST,
     FC_PATH_NOT_ABSOLUTE,
     FC_PATH_NOT_RELATIVE,
+
+    // others
+    FC_UNEXPECTED_ERROR,
 };
 
 enum ChildrenIterStatus {

@@ -3,7 +3,8 @@ include(CheckLinkerFlag)
 add_executable(seedee_tests
   main.c
   test_util.c
-  test_cd_stack.c)
+  test_cd_stack.c
+  test_filecursor.c)
 
 target_link_libraries(seedee_tests PRIVATE seedee_core)
 

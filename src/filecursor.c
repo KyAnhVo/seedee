@@ -2,6 +2,7 @@
 #include "cd_stack.h"
 #include "util.h"
 
+#include <asm-generic/errno-base.h>
 #include <dirent.h>
 #include <errno.h>
 #include <limits.h>
@@ -47,7 +48,7 @@ FileCursor fc_init(void)
     // cd into the cwd
     cursor->history = cdhistory_init(cwd, strnlen(cwd, PATH_MAX));
 
-    // donzo
+    // cleanup and donzo
     free(cwd);
     return cursor;
 }
@@ -64,32 +65,71 @@ void fc_delete(FileCursor cursor)
 void fc_back(FileCursor cursor)
 {
     cdhistory_back(cursor->history);
+    chdir(cdhistory_view_current(cursor->history));
 }
 
 void fc_forward(FileCursor cursor)
 {
     cdhistory_forward(cursor->history);
+    chdir(cdhistory_view_current(cursor->history));
 }
 
 // ====================== cd operations ============================
 
-enum FCStatus fc_cd_relative(FileCursor, const char *path)
+static enum FCStatus fc_cd(FileCursor fc, const char *path)
 {
-    // TODO: implement fc_cd_relative
-    return FC_OK;
+
+    if (chdir(path) == 0) {
+        if (path[0] != '/') { // relative path case, use cwd (pwd)
+            // get the cwd and cd in cwd
+            size_t size = PATH_MAX;
+            char *cwd = xcalloc(size, "FileCursor::fc_init");
+            while (!getcwd(cwd, size)) {
+                size *= 2;
+                cwd = xcalloc(size, "FileCursor::fc_init");
+            }
+            cdhistory_cd(fc->history, cwd, size);
+            free(cwd);
+        } else {
+            cdhistory_cd(fc->history, path, strlen(path));
+        }
+
+        return FC_OK;
+    }
+
+    switch (errno) {
+    case EACCES:
+        return FC_ACCESS_DENIED;
+    case ENOENT:
+        return FC_PATH_NOT_EXIST;
+    default:
+        return FC_UNEXPECTED_ERROR;
+    }
 }
 
-enum FCStatus fc_cd_child(FileCursor, const char *child)
+enum FCStatus fc_cd_relative(FileCursor fc, const char *path)
 {
-    // TODO: implement fc_cd_child
-    return FC_OK;
+    if (!is_valid_relative_path(path))
+        return FC_PATH_NOT_RELATIVE;
+
+    return fc_cd(fc, path);
+}
+
+enum FCStatus fc_cd_child(FileCursor fc, const char *path)
+{
+    if (!is_valid_child_path(path))
+        return FC_PATH_NOT_CHILD;
+
+    return fc_cd(fc, path);
 }
 
 /** cd with absolute path */
-enum FCStatus fc_cd_absolute(FileCursor, const char *path)
+enum FCStatus fc_cd_absolute(FileCursor fc, const char *path)
 {
-    // TODO: implement fc_cd_absolute
-    return FC_OK;
+    if (!is_valid_absolute_path(path))
+        return FC_PATH_NOT_ABSOLUTE;
+
+    return fc_cd(fc, path);
 }
 
 // ======================= Children file operations =========================

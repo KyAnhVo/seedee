@@ -1,5 +1,8 @@
 #include "util.h"
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 // ====================== Util Functions ==========================
 
@@ -11,6 +14,33 @@ void *xcalloc(size_t size, const char *caller)
         exit(EXIT_FAILURE);
     }
     return mem;
+}
+
+void *xrecalloc(void *ptr, size_t elem_size, size_t len, size_t cap,
+                const char *caller)
+{
+    // Failure cases:
+    // - NULL ptr
+    // - cap < len
+    // - element size 0
+    // - cap * elem_size overflow SIZE_MAX
+    if (ptr == NULL || cap < len || elem_size == 0 ||
+        cap > SIZE_MAX / elem_size) {
+        fprintf(stderr, "%s: Memory reallocation failed\n", caller);
+        exit(EXIT_FAILURE);
+    }
+
+    char *newptr = realloc(ptr, cap * elem_size);
+    if (newptr == NULL) {
+        fprintf(stderr, "%s: Memory reallocation failed\n", caller);
+        exit(EXIT_FAILURE);
+    }
+
+    size_t filling_size = (cap - len) * elem_size;
+    char *start_filling_addr = (char *)newptr + elem_size * len;
+    memset(start_filling_addr, 0, filling_size);
+
+    return newptr;
 }
 
 static uint8_t is_path_middle_character(char c)

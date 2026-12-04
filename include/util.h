@@ -8,7 +8,7 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-// ====================== Util Functions and Structs ==========================
+// ========================== Allocation with error exit ====================
 
 /**
  * Allocates a chunk of zeroed out memory,
@@ -19,6 +19,22 @@
  * @return the address of the allocated memory chunk
  */
 void *xcalloc(size_t, const char *);
+
+/**
+ * Reallocs then zero's the entire chunk of NEW memory.
+ * Exit the program if reallocation fails.
+ *
+ * @param ptr The old pointer
+ * @param elem_size The size of each element in the array
+ * @param len The size of the old array
+ * @param cap The capacity of the new array
+ * @param caller The caller (i.e. function name)
+ *
+ * @return the address of the reallocated memory chunk
+ */
+void *xrecalloc(void *, size_t, size_t, size_t, const char *);
+
+// =========================== Other stuffs ==================================
 
 /**
  * Checks if a string is a valid absolute path
